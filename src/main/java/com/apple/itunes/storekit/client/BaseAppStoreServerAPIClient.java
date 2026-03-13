@@ -37,6 +37,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -110,9 +111,10 @@ public abstract class BaseAppStoreServerAPIClient {
                                                          byte[] body) throws IOException;
 
     protected <T> T makeHttpCall(String path, String method, Map<String, List<String>> queryParameters, Object body, Class<T> clazz, String contentType) throws IOException, APIException {
-        Map<String, String> headers = Map.of("User-Agent", USER_AGENT,
-                                             "Authorization", "Bearer " + bearerTokenAuthenticator.generateToken(),
-                                             "Accept", "application/json");
+        Map<String, String> headers = new HashMap<>();
+        headers.put("User-Agent", USER_AGENT);
+        headers.put("Authorization", "Bearer " + bearerTokenAuthenticator.generateToken());
+        headers.put("Accept", "application/json");
         byte[] encodedBody;
         if (body instanceof byte[]) {
             encodedBody = (byte[]) body;
@@ -123,13 +125,13 @@ public abstract class BaseAppStoreServerAPIClient {
         } else {
             encodedBody = null;
         }
-        try (var r = makeRequest(path, method, queryParameters, headers, contentType, encodedBody)) {
+        try (HttpResponseInterface r = makeRequest(path, method, queryParameters, headers, contentType, encodedBody)) {
             if (r.statusCode() >= 200 && r.statusCode() < 300) {
                 if (clazz.equals(Void.class)) {
                     return null;
                 }
                 // Success
-                var responseBody = r.body();
+                Reader responseBody = r.body();
                 if (responseBody == null) {
                     throw new RuntimeException("Response code was 2xx but no body returned");
                 }
@@ -141,7 +143,7 @@ public abstract class BaseAppStoreServerAPIClient {
             } else {
                 // Best effort to decode the body
                 try {
-                    var responseBody = r.body();
+                    Reader responseBody = r.body();
                     if (responseBody != null) {
                         ErrorPayload errorPayload;
                         try {
@@ -172,7 +174,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/appstoreserverapi/extend_subscription_renewal_dates_for_all_active_subscribers">Extend Subscription Renewal Dates for All Active Subscribers</a>
      */
     public MassExtendRenewalDateResponse extendRenewalDateForAllActiveSubscribers(MassExtendRenewalDateRequest massExtendRenewalDateRequest) throws APIException, IOException {
-        return makeHttpCall("/inApps/v1/subscriptions/extend/mass", "POST", Map.of(), massExtendRenewalDateRequest, MassExtendRenewalDateResponse.class, JSON);
+        return makeHttpCall("/inApps/v1/subscriptions/extend/mass", "POST", Collections.emptyMap(), massExtendRenewalDateRequest, MassExtendRenewalDateResponse.class, JSON);
     }
 
     /**
@@ -186,7 +188,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/appstoreserverapi/extend_a_subscription_renewal_date">Extend a Subscription Renewal Date</a>
      */
     public ExtendRenewalDateResponse extendSubscriptionRenewalDate(String originalTransactionId, ExtendRenewalDateRequest extendRenewalDateRequest) throws APIException, IOException {
-        return makeHttpCall("/inApps/v1/subscriptions/extend/" + originalTransactionId, "PUT", Map.of(), extendRenewalDateRequest, ExtendRenewalDateResponse.class, JSON);
+        return makeHttpCall("/inApps/v1/subscriptions/extend/" + originalTransactionId, "PUT", Collections.emptyMap(), extendRenewalDateRequest, ExtendRenewalDateResponse.class, JSON);
     }
 
     /**
@@ -220,7 +222,7 @@ public abstract class BaseAppStoreServerAPIClient {
     public RefundHistoryResponse getRefundHistory(String transactionId, String revision) throws APIException, IOException {
         Map<String, List<String>> queryParameters = new HashMap<>();
         if (revision != null) {
-            queryParameters.put("revision", List.of(revision));
+            queryParameters.put("revision", Collections.singletonList(revision));
         }
         return makeHttpCall("/inApps/v2/refund/lookup/" + transactionId, "GET", queryParameters, null, RefundHistoryResponse.class, null);
     }
@@ -236,7 +238,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/appstoreserverapi/get_status_of_subscription_renewal_date_extensions">Get Status of Subscription Renewal Date Extensions</a>
      */
     public MassExtendRenewalDateStatusResponse getStatusOfSubscriptionRenewalDateExtensions(String requestIdentifier, String productId) throws APIException, IOException {
-        return makeHttpCall("/inApps/v1/subscriptions/extend/mass/" + productId + "/" + requestIdentifier, "GET", Map.of(), null, MassExtendRenewalDateStatusResponse.class, null);
+        return makeHttpCall("/inApps/v1/subscriptions/extend/mass/" + productId + "/" + requestIdentifier, "GET", Collections.emptyMap(), null, MassExtendRenewalDateStatusResponse.class, null);
     }
 
     /**
@@ -249,7 +251,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/appstoreserverapi/get_test_notification_status">Get Test Notification Status</a>
      */
     public CheckTestNotificationResponse getTestNotificationStatus(String testNotificationToken) throws APIException, IOException {
-        return makeHttpCall("/inApps/v1/notifications/test/" + testNotificationToken, "GET", Map.of(), null, CheckTestNotificationResponse.class, null);
+        return makeHttpCall("/inApps/v1/notifications/test/" + testNotificationToken, "GET", Collections.emptyMap(), null, CheckTestNotificationResponse.class, null);
     }
 
     /**
@@ -265,7 +267,7 @@ public abstract class BaseAppStoreServerAPIClient {
     public NotificationHistoryResponse getNotificationHistory(String paginationToken, NotificationHistoryRequest notificationHistoryRequest) throws APIException, IOException {
         Map<String, List<String>> queryParameters = new HashMap<>();
         if (paginationToken != null) {
-            queryParameters.put("paginationToken", List.of(paginationToken));
+            queryParameters.put("paginationToken", Collections.singletonList(paginationToken));
         }
         return makeHttpCall("/inApps/v1/notifications/history", "POST", queryParameters, notificationHistoryRequest, NotificationHistoryResponse.class, JSON);
     }
@@ -273,7 +275,7 @@ public abstract class BaseAppStoreServerAPIClient {
     /**
      * @see #getTransactionHistory(String, String, TransactionHistoryRequest, GetTransactionHistoryVersion)
      */
-    @Deprecated(since = "2.2.0")
+    @Deprecated
     public HistoryResponse getTransactionHistory(String transactionId, String revision, TransactionHistoryRequest transactionHistoryRequest) throws APIException, IOException {
         return this.getTransactionHistory(transactionId, revision, transactionHistoryRequest, GetTransactionHistoryVersion.V1);
     }
@@ -292,13 +294,13 @@ public abstract class BaseAppStoreServerAPIClient {
     public HistoryResponse getTransactionHistory(String transactionId, String revision, TransactionHistoryRequest transactionHistoryRequest, GetTransactionHistoryVersion version) throws APIException, IOException {
         Map<String, List<String>> queryParameters = new HashMap<>();
         if (revision != null) {
-            queryParameters.put("revision", List.of(revision));
+            queryParameters.put("revision", Collections.singletonList(revision));
         }
         if (transactionHistoryRequest.getStartDate() != null) {
-            queryParameters.put("startDate", List.of(transactionHistoryRequest.getStartDate().toString()));
+            queryParameters.put("startDate", Collections.singletonList(transactionHistoryRequest.getStartDate().toString()));
         }
         if (transactionHistoryRequest.getEndDate() != null) {
-            queryParameters.put("endDate", List.of(transactionHistoryRequest.getEndDate().toString()));
+            queryParameters.put("endDate", Collections.singletonList(transactionHistoryRequest.getEndDate().toString()));
         }
         if (transactionHistoryRequest.getProductIds() != null) {
             queryParameters.put("productId", transactionHistoryRequest.getProductIds());
@@ -307,16 +309,16 @@ public abstract class BaseAppStoreServerAPIClient {
             queryParameters.put("productType", transactionHistoryRequest.getProductTypes().stream().map(Enum::name).collect(Collectors.toList()));
         }
         if (transactionHistoryRequest.getSort() != null) {
-            queryParameters.put("sort", List.of(transactionHistoryRequest.getSort().name()));
+            queryParameters.put("sort", Collections.singletonList(transactionHistoryRequest.getSort().name()));
         }
         if (transactionHistoryRequest.getSubscriptionGroupIdentifiers() != null) {
             queryParameters.put("subscriptionGroupIdentifier", transactionHistoryRequest.getSubscriptionGroupIdentifiers());
         }
         if (transactionHistoryRequest.getInAppOwnershipType() != null) {
-            queryParameters.put("inAppOwnershipType", List.of(transactionHistoryRequest.getInAppOwnershipType().name()));
+            queryParameters.put("inAppOwnershipType", Collections.singletonList(transactionHistoryRequest.getInAppOwnershipType().name()));
         }
         if (transactionHistoryRequest.getRevoked() != null) {
-            queryParameters.put("revoked", List.of(transactionHistoryRequest.getRevoked().toString()));
+            queryParameters.put("revoked", Collections.singletonList(transactionHistoryRequest.getRevoked().toString()));
         }
         return makeHttpCall("/inApps/" + version.getUrlVersion() + "/history/" + transactionId, "GET", queryParameters, null, HistoryResponse.class, null);
     }
@@ -331,7 +333,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/appstoreserverapi/get_transaction_info">Get Transaction Info</a>
      */
     public TransactionInfoResponse getTransactionInfo(String transactionId) throws APIException, IOException {
-        return makeHttpCall("/inApps/v1/transactions/" + transactionId, "GET", Map.of(), null, TransactionInfoResponse.class, null);
+        return makeHttpCall("/inApps/v1/transactions/" + transactionId, "GET", Collections.emptyMap(), null, TransactionInfoResponse.class, null);
     }
 
     /**
@@ -344,7 +346,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/appstoreserverapi/look_up_order_id">Look Up Order ID</a>
      */
     public OrderLookupResponse lookUpOrderId(String orderId) throws APIException, IOException {
-        return makeHttpCall("/inApps/v1/lookup/" + orderId, "GET", Map.of(), null, OrderLookupResponse.class, null);
+        return makeHttpCall("/inApps/v1/lookup/" + orderId, "GET", Collections.emptyMap(), null, OrderLookupResponse.class, null);
     }
 
     /**
@@ -356,7 +358,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/appstoreserverapi/request_a_test_notification">Request a Test Notification</a>
      */
     public SendTestNotificationResponse requestTestNotification() throws APIException, IOException {
-        return makeHttpCall("/inApps/v1/notifications/test", "POST", Map.of(), null, SendTestNotificationResponse.class, null);
+        return makeHttpCall("/inApps/v1/notifications/test", "POST", Collections.emptyMap(), null, SendTestNotificationResponse.class, null);
     }
 
     /**
@@ -371,7 +373,7 @@ public abstract class BaseAppStoreServerAPIClient {
      */
     @Deprecated
     public void sendConsumptionData(String transactionId, ConsumptionRequestV1 consumptionRequest) throws APIException, IOException {
-        makeHttpCall("/inApps/v1/transactions/consumption/" + transactionId, "PUT", Map.of(), consumptionRequest, Void.class, JSON);
+        makeHttpCall("/inApps/v1/transactions/consumption/" + transactionId, "PUT", Collections.emptyMap(), consumptionRequest, Void.class, JSON);
     }
 
     /**
@@ -384,7 +386,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/appstoreserverapi/send-consumption-information">Send Consumption Information</a>
      */
     public void sendConsumptionInformation(String transactionId, ConsumptionRequest consumptionRequest) throws APIException, IOException {
-        makeHttpCall("/inApps/v2/transactions/consumption/" + transactionId, "PUT", Map.of(), consumptionRequest, Void.class, JSON);
+        makeHttpCall("/inApps/v2/transactions/consumption/" + transactionId, "PUT", Collections.emptyMap(), consumptionRequest, Void.class, JSON);
     }
 
 
@@ -398,7 +400,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/appstoreserverapi/set-app-account-token">Set App Account Token</a>
      */
     public void setAppAccountToken(String originalTransactionId, UpdateAppAccountTokenRequest updateAppAccountTokenRequest) throws APIException, IOException {
-        makeHttpCall("/inApps/v1/transactions/" + originalTransactionId + "/appAccountToken", "PUT", Map.of(), updateAppAccountTokenRequest, Void.class, JSON);
+        makeHttpCall("/inApps/v1/transactions/" + originalTransactionId + "/appAccountToken", "PUT", Collections.emptyMap(), updateAppAccountTokenRequest, Void.class, JSON);
     }
 
     /**
@@ -411,7 +413,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/retentionmessaging/upload-image">Upload Image</a>
      */
     public void uploadImage(UUID imageIdentifier, byte[] image) throws APIException, IOException {
-        makeHttpCall("/inApps/v1/messaging/image/" + imageIdentifier, "PUT", Map.of(), image, Void.class, PNG);
+        makeHttpCall("/inApps/v1/messaging/image/" + imageIdentifier, "PUT", Collections.emptyMap(), image, Void.class, PNG);
     }
 
     /**
@@ -423,7 +425,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/retentionmessaging/delete-image">Delete Image</a>
      */
     public void deleteImage(UUID imageIdentifier) throws APIException, IOException {
-        makeHttpCall("/inApps/v1/messaging/image/" + imageIdentifier, "DELETE", Map.of(), null, Void.class, null);
+        makeHttpCall("/inApps/v1/messaging/image/" + imageIdentifier, "DELETE", Collections.emptyMap(), null, Void.class, null);
     }
 
     /**
@@ -435,7 +437,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/retentionmessaging/get-image-list">Get Image List</a>
      */
     public GetImageListResponse getImageList() throws APIException, IOException {
-        return makeHttpCall("/inApps/v1/messaging/image/list", "GET", Map.of(), null, GetImageListResponse.class, null);
+        return makeHttpCall("/inApps/v1/messaging/image/list", "GET", Collections.emptyMap(), null, GetImageListResponse.class, null);
     }
 
     /**
@@ -448,7 +450,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/retentionmessaging/upload-message">Upload Message</a>
      */
     public void uploadMessage(UUID messageIdentifier, UploadMessageRequestBody uploadMessageRequestBody) throws APIException, IOException {
-        makeHttpCall("/inApps/v1/messaging/message/" + messageIdentifier, "PUT", Map.of(), uploadMessageRequestBody, Void.class, JSON);
+        makeHttpCall("/inApps/v1/messaging/message/" + messageIdentifier, "PUT", Collections.emptyMap(), uploadMessageRequestBody, Void.class, JSON);
     }
 
     /**
@@ -460,7 +462,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/retentionmessaging/delete-message">Delete Message</a>
      */
     public void deleteMessage(UUID messageIdentifier) throws APIException, IOException {
-        makeHttpCall("/inApps/v1/messaging/message/" + messageIdentifier, "DELETE", Map.of(), null, Void.class, null);
+        makeHttpCall("/inApps/v1/messaging/message/" + messageIdentifier, "DELETE", Collections.emptyMap(), null, Void.class, null);
     }
 
     /**
@@ -472,7 +474,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/retentionmessaging/get-message-list">Get Message List</a>
      */
     public GetMessageListResponse getMessageList() throws APIException, IOException {
-        return makeHttpCall("/inApps/v1/messaging/message/list", "GET", Map.of(), null, GetMessageListResponse.class, null);
+        return makeHttpCall("/inApps/v1/messaging/message/list", "GET", Collections.emptyMap(), null, GetMessageListResponse.class, null);
     }
 
     /**
@@ -486,7 +488,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/retentionmessaging/configure-default-message">Configure Default Message</a>
      */
     public void configureDefaultMessage(String productId, String locale, DefaultConfigurationRequest defaultConfigurationRequest) throws APIException, IOException {
-        makeHttpCall("/inApps/v1/messaging/default/" + productId + "/" + locale, "PUT", Map.of(), defaultConfigurationRequest, Void.class, JSON);
+        makeHttpCall("/inApps/v1/messaging/default/" + productId + "/" + locale, "PUT", Collections.emptyMap(), defaultConfigurationRequest, Void.class, JSON);
     }
 
     /**
@@ -499,7 +501,7 @@ public abstract class BaseAppStoreServerAPIClient {
      * @see <a href="https://developer.apple.com/documentation/retentionmessaging/delete-default-message">Delete Default Message</a>
      */
     public void deleteDefaultMessage(String productId, String locale) throws APIException, IOException {
-        makeHttpCall("/inApps/v1/messaging/default/" + productId + "/" + locale, "DELETE", Map.of(), null, Void.class, null);
+        makeHttpCall("/inApps/v1/messaging/default/" + productId + "/" + locale, "DELETE", Collections.emptyMap(), null, Void.class, null);
     }
 
     /**
@@ -512,7 +514,7 @@ public abstract class BaseAppStoreServerAPIClient {
       * @see <a href="https://developer.apple.com/documentation/appstoreserverapi/get-app-transaction-info">Get App Transaction Info</a>
       */
      public AppTransactionInfoResponse getAppTransactionInfo(String transactionId) throws APIException, IOException {
-         return makeHttpCall("/inApps/v1/transactions/appTransactions/" + transactionId, "GET", Map.of(), null, AppTransactionInfoResponse.class, null);
+         return makeHttpCall("/inApps/v1/transactions/appTransactions/" + transactionId, "GET", Collections.emptyMap(), null, AppTransactionInfoResponse.class, null);
      }
 
     protected interface HttpResponseInterface extends Closeable {

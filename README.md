@@ -11,11 +11,11 @@ The Java server library for the [App Store Server API](https://developer.apple.c
 
 #### Requirements
 
-- Java 11+
+- Java 8+
 
 ### Gradle
 ```groovy
-implementation 'com.apple.itunes.storekit:app-store-server-library:5.0.0'
+implementation 'com.apple.itunes.storekit:app-store-server-library:5.0.0-java8'
 
 ```
 
@@ -24,7 +24,7 @@ implementation 'com.apple.itunes.storekit:app-store-server-library:5.0.0'
 <dependency>
     <groupId>com.apple.itunes.storekit</groupId>
     <artifactId>app-store-server-library</artifactId>
-    <version>5.0.0</version>
+    <version>5.0.0-java8</version>
 </dependency>
 ```
 
@@ -53,16 +53,18 @@ import com.apple.itunes.storekit.model.Environment;
 import com.apple.itunes.storekit.model.SendTestNotificationResponse;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 
 public class APIExample {
     public static void main(String[] args) throws Exception {
         String issuerId = "99b16628-15e4-4668-972b-eeff55eeff55";
         String keyId = "ABCDEFGHIJ";
         String bundleId = "com.example";
-        Path filePath = Path.of("/path/to/key/SubscriptionKey_ABCDEFGHIJ.p8");
-        String encodedKey = Files.readString(filePath);
+        Path filePath = Paths.get("/path/to/key/SubscriptionKey_ABCDEFGHIJ.p8");
+        String encodedKey = new String(Files.readAllBytes(filePath), StandardCharsets.UTF_8);
         Environment environment = Environment.SANDBOX;
 
         AppStoreServerAPIClient client =
@@ -88,16 +90,18 @@ import com.apple.itunes.storekit.verification.VerificationException;
 
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 
 public class ExampleVerification {
     public static void main(String[] args) {
         String bundleId = "com.example";
         Environment environment = Environment.SANDBOX;
-        Set<InputStream> rootCAs = Set.of(
+        Set<InputStream> rootCAs = new HashSet<>(Arrays.asList(
                 new FileInputStream("/path/to/rootCA1"),
                 new FileInputStream("/path/to/rootCA2")
-        );
+        ));
         Long appAppleId = null; // appAppleId must be provided for the Production environment
 
         SignedDataVerifier signedPayloadVerifier = new SignedDataVerifier(rootCAs, bundleId, appAppleId, environment, true);
@@ -124,8 +128,11 @@ import com.apple.itunes.storekit.model.Environment;
 import com.apple.itunes.storekit.model.HistoryResponse;
 import com.apple.itunes.storekit.model.TransactionHistoryRequest;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -134,8 +141,8 @@ public class ExampleMigration {
         String issuerId = "99b16628-15e4-4668-972b-eeff55eeff55";
         String keyId = "ABCDEFGHIJ";
         String bundleId = "com.example";
-        Path filePath = Path.of("/path/to/key/SubscriptionKey_ABCDEFGHIJ.p8");
-        String encodedKey = Files.readString(filePath);
+        Path filePath = Paths.get("/path/to/key/SubscriptionKey_ABCDEFGHIJ.p8");
+        String encodedKey = new String(Files.readAllBytes(filePath), StandardCharsets.UTF_8);
         Environment environment = Environment.SANDBOX;
 
         AppStoreServerAPIClient client =
@@ -148,7 +155,7 @@ public class ExampleMigration {
             TransactionHistoryRequest request = new TransactionHistoryRequest()
                     .sort(TransactionHistoryRequest.Order.ASCENDING)
                     .revoked(false)
-                    .productTypes(List.of(TransactionHistoryRequest.ProductType.AUTO_RENEWABLE));
+                    .productTypes(Collections.singletonList(TransactionHistoryRequest.ProductType.AUTO_RENEWABLE));
             HistoryResponse response = null;
             List<String> transactions = new LinkedList<>();
             do {
@@ -167,16 +174,18 @@ public class ExampleMigration {
 ```java
 import com.apple.itunes.storekit.offers.PromotionalOfferSignatureCreator;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.UUID;
 
 public class ExampleSignatureCreation {
     public static void main(String[] args) throws Exception {
         String keyId = "ABCDEFGHIJ";
         String bundleId = "com.example";
-        Path filePath = Path.of("/path/to/key/SubscriptionKey_ABCDEFGHIJ.p8");
-        String encodedKey = Files.readString(filePath);
+        Path filePath = Paths.get("/path/to/key/SubscriptionKey_ABCDEFGHIJ.p8");
+        String encodedKey = new String(Files.readAllBytes(filePath), StandardCharsets.UTF_8);
 
         PromotionalOfferSignatureCreator signatureCreator = new PromotionalOfferSignatureCreator(encodedKey, keyId, bundleId);
         

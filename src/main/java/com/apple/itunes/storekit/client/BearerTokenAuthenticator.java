@@ -13,6 +13,7 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.Map;
 
 public class BearerTokenAuthenticator implements BearerTokenAuthenticatorInterface {
@@ -50,7 +51,7 @@ public class BearerTokenAuthenticator implements BearerTokenAuthenticatorInterfa
                 .withExpiresAt(Instant.now().plus(ChronoUnit.MINUTES.getDuration().multipliedBy(5)))
                 .withIssuer(issuerId)
                 .withKeyId(keyId)
-                .withPayload(Map.of(BUNDLE_ID_KEY, bundleId))
+                .withPayload(Collections.singletonMap(BUNDLE_ID_KEY, bundleId))
                 .sign(Algorithm.ECDSA256(signingKey));
     }
 }

@@ -6,7 +6,9 @@ import java.security.cert.CertPathValidatorException;
 import java.security.cert.Certificate;
 import java.security.cert.PKIXCertPathChecker;
 import java.security.cert.X509Certificate;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Set;
 
 public class AppleExtensionCertPathChecker extends PKIXCertPathChecker {
@@ -38,7 +40,7 @@ public class AppleExtensionCertPathChecker extends PKIXCertPathChecker {
 
     @Override
     public Set<String> getSupportedExtensions() {
-        return Set.of(WWDR_INTERMEDIATE_OID, RECEIPT_SIGNER_OID);
+        return new HashSet<String>(Arrays.asList(WWDR_INTERMEDIATE_OID, RECEIPT_SIGNER_OID));
     }
 
     @Override
